@@ -2,7 +2,7 @@
 #%%global rcversion RC1
 Name: pcre
 Version: 8.32
-Release: %{?rcversion:0.}8%{?rcversion:.%rcversion}%{?dist}
+Release: %{?rcversion:0.}12%{?rcversion:.%rcversion}%{?dist}
 %global myversion %{version}%{?rcversion:-%rcversion}
 Summary: Perl-compatible regular expression library
 Group: System Environment/Libraries
@@ -24,6 +24,8 @@ Patch5: pcre-8.33-RC1-Fix-pcretest-crash-with-a-data-line-longer-than-6553.patch
 # Fix passing too small output vector to pcre_dfa_exec, in upstream after
 # 8.33-RC1, bug #963284
 Patch6: pcre-8.33-RC1-Fix-segfault-when-pcre_dfa_exec-is-called-with-an-ou.patch
+# Fix jitted range check, in upstream after 8.34, bug #1048101
+Patch7: pcre-8.34-Fix-range-check-in-JIT-path.patch
 BuildRequires: readline-devel
 # New libtool to get rid of rpath
 BuildRequires: autoconf, automake, libtool
@@ -70,6 +72,7 @@ Utilities demonstrating PCRE capabilities like pcregrep or pcretest.
 %patch4 -p1 -b .pcregrep_empty_line
 %patch5 -p1 -b .pcretest_grow_buffer
 %patch6 -p1 -b .vector_size
+%patch7 -p1 -b .jitted_range_check
 # Because of rpath patch
 libtoolize --copy --force && autoreconf -vif
 # One contributor's name is non-UTF-8
@@ -80,9 +83,12 @@ for F in ChangeLog; do
 done
 
 %build
-# There is a strict-aliasing problem on PPC64, bug #881232
 %ifarch ppc64
+# There is a strict-aliasing problem on PPC64, bug #881232
 %global optflags %{optflags} -fno-strict-aliasing
+# There is an explicit request to optimize PCRE more, bug #1051072
+%global optflags %(printf '%s' '%{optflags}' | \
+    sed -r 's/(^|[[:space:]])-O[012]([[:space:]]|$)/\\1-O3\\2/')
 %endif
 %configure \
 %ifarch aarch64 s390 s390x sparc64 sparcv9
@@ -137,6 +143,18 @@ make check
 %{_mandir}/man1/pcretest.*
 
 %changelog
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 8.32-12
+- Mass rebuild 2014-01-24
+
+* Fri Jan 10 2014 Petr Pisar <ppisar@redhat.com> - 8.32-11
+- Raise optimization to level 3 on 64-bit PowerPC (bug #1051072)
+
+* Thu Jan 09 2014 Petr Pisar <ppisar@redhat.com> - 8.32-10
+- Fix jitted range check (bug #1048101)
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 8.32-9
+- Mass rebuild 2013-12-27
+
 * Wed Oct 16 2013 Petr Pisar <ppisar@redhat.com> - 8.33-8
 - Disable strict-aliasing on PPC64 (bug #881232)
 
