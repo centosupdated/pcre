@@ -2,7 +2,7 @@
 #%%global rcversion RC1
 Name:       pcre
 Version:    8.42
-Release:    %{?rcversion:0.}4%{?rcversion:.%rcversion}%{?dist}
+Release:    %{?rcversion:0.}6%{?rcversion:.%rcversion}%{?dist}
 %global myversion %{version}%{?rcversion:-%rcversion}
 Summary:    Perl-compatible regular expression library
 ## Source package only:
@@ -48,6 +48,13 @@ Patch5:     pcre-8.42-Fix-bad-auto-possessify-for-certain-classes.patch
 # Fix anchoring in conditionals with only one branch, bug #1619228,
 # upstream bug #2307, in upstream after 8.42
 Patch6:     pcre-8.42-Fix-anchoring-bug-in-conditional-subexpression.patch
+# Fix a subject buffer overread in JIT when UTF is disabled and \X or \R has
+# a greater than 1 fixed quantifier, CVE-2019-20838, bug #1852252,
+# in upstream after 8.42
+Patch7:     pcre-8.42-Fix-subject-buffer-overread-in-JIT.patch
+# Fix an integer overflow when parsing numbers after "(?C", CVE-2020-14155,
+# bug #1851552, upstream bug #2463, in upstream after 8.43
+Patch8:     pcre-8.43-Check-the-size-of-the-number-after-C-as-it-is-read-i.patch
 BuildRequires:  readline-devel
 BuildRequires:  autoconf
 BuildRequires:  automake
@@ -136,6 +143,8 @@ Utilities demonstrating PCRE capabilities like pcregrep or pcretest.
 %patch4 -p1
 %patch5 -p1
 %patch6 -p1
+%patch7 -p1
+%patch8 -p1
 # Because of rpath patch
 libtoolize --copy --force
 autoreconf -vif
@@ -230,6 +239,15 @@ make %{?_smp_mflags} check VERBOSE=yes
 %{_mandir}/man1/pcretest.*
 
 %changelog
+* Wed Jun 02 2021 Lukas Javorsky <ljavorsk@redhat.com> - 8.42-6
+- Rebuild for BZ#1954441
+
+* Wed Apr 14 2021 Petr Pisar <ppisar@redhat.com> - 8.42-5
+- Fix CVE-2019-20838 (a subject buffer overread in JIT when UTF is disabled
+  and \X or \R has a greater than 1 fixed quantifier) (bug #1852252)
+- Fix CVE-2020-14155 (an integer overflow when parsing numbers after "(?C"))
+  (bug #1851552)
+
 * Mon Sep 03 2018 Petr Pisar <ppisar@redhat.com> - 8.42-4
 - Fix anchoring in conditionals with only one branch (bug #1619228)
 
